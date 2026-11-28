@@ -30,6 +30,26 @@ public class WhatsAppService {
                 .build();
     }
 
+    public void sendOtpWhatsApp(String patientPhone, String otp) {
+        try {
+            Map<String, Object> payload = new HashMap<>();
+            payload.put("patientPhone", patientPhone);
+            payload.put("otp", otp);
+
+            this.webClient.post()
+                    .uri("/api/whatsapp/send-otp")
+                    .bodyValue(payload)
+                    .retrieve()
+                    .toBodilessEntity()
+                    .subscribe(
+                        res -> System.out.println("[WHATSAPP OTP] Sent successfully to " + patientPhone),
+                        err -> System.err.println("[WHATSAPP OTP ERROR] " + err.getMessage())
+                    );
+        } catch (Exception e) {
+            System.err.println("Failed to invoke WhatsApp service for OTP: " + e.getMessage());
+        }
+    }
+
     public void sendBookingWhatsApp(String ownerEmail, LabBooking booking) {
         try {
             List<String> patientList = new ArrayList<>();
@@ -66,6 +86,29 @@ public class WhatsAppService {
                     );
         } catch (Exception e) {
             System.err.println("Failed to invoke WhatsApp service for booking: " + e.getMessage());
+        }
+    }
+
+    public void sendCompletionWhatsAppWithPdfs(LabBooking booking, List<?> pdfs) {
+        try {
+            Map<String, Object> payload = new HashMap<>();
+            payload.put("bookingId", booking.getId());
+            payload.put("patientPhone", booking.getPatientPhone());
+            payload.put("packageName", booking.getPackageName());
+            payload.put("schedule", booking.getSchedule());
+            payload.put("pdfs", pdfs != null ? pdfs : List.of());
+
+            this.webClient.post()
+                    .uri("/api/whatsapp/send-completion")
+                    .bodyValue(payload)
+                    .retrieve()
+                    .toBodilessEntity()
+                    .subscribe(
+                        res -> System.out.println("[WHATSAPP SUCCESS] Completion + PDFs dispatched to WhatsApp microservice."),
+                        err -> System.err.println("[WHATSAPP ERROR] Failed to send PDFs to microservice: " + err.getMessage())
+                    );
+        } catch (Exception e) {
+            System.err.println("Failed to invoke WhatsApp completion with PDFs: " + e.getMessage());
         }
     }
 
