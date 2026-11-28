@@ -77,7 +77,7 @@ Thank you for choosing Thyronex Care!`;
 console.log(`[OTP REQUEST] phone=${patientPhone} jid=${patientJid} otp=${otp}`);
 
     try {
-        await client.sendMessage(patientJid, otpMessage);
+        const sentMsg = await client.sendMessage(patientJid, otpMessage);
         console.log(`[OTP SENT] jid=${patientJid} id=${sentMsg?.id?._serialized || 'unknown'}`);
         return res.status(200).json({ success: true, message: 'OTP sent' });
     } catch (err) {
