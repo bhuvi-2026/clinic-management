@@ -74,12 +74,14 @@ Your verification code is: *${otp}*
 Valid for 5 minutes. Please do not share this code with anyone.
 -----------------------------------
 Thank you for choosing Thyronex Care!`;
+console.log(`[OTP REQUEST] phone=${patientPhone} jid=${patientJid} otp=${otp}`);
 
     try {
         await client.sendMessage(patientJid, otpMessage);
+        console.log(`[OTP SENT] jid=${patientJid} id=${sentMsg?.id?._serialized || 'unknown'}`);
         return res.status(200).json({ success: true, message: 'OTP sent' });
     } catch (err) {
-        console.error("is it working", err);
+        console.error(`[OTP ERROR] jid=${patientJid}`, err);
         return res.status(500).json({ success: false, error: err.message });
     }
 });

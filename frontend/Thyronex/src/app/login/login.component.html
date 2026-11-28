@@ -15,7 +15,6 @@
             type="text" 
             [(ngModel)]="username" 
             name="username"
-            #nameRef="ngModel" 
             (keypress)="blockNumbers($event)"
             (keydown.enter)="onRequestOtp()"
             placeholder="Enter your name" 
@@ -33,7 +32,6 @@
               type="tel" 
               [(ngModel)]="mobileNumber" 
               name="mobileNumber"
-              #mobileRef="ngModel" 
               (keypress)="blockAlphabets($event)"
               (keydown.enter)="onRequestOtp()"
               maxlength="10" 
@@ -44,7 +42,6 @@
           </div>
         </div>
 
-        <!-- Inform User Prior to Sending OTP -->
         <div class="info-note mb-4 d-flex align-items-center">
           <span class="wa-icon me-2">💬</span>
           <small class="text-muted">
@@ -77,16 +74,43 @@
             [(ngModel)]="otp" 
             name="otp"
             maxlength="6" 
+            [disabled]="isOtpExpired"
             (keydown)="onOtpKeyDown($event)"
             (keydown.enter)="onVerifyOtp()" 
             placeholder="000000" 
             class="form-control text-center fs-4 fw-bold letter-spacing-2 rounded-3 py-2" 
             autofocus>
 
-          <p class="small text-secondary mt-2 mb-0">
-            Didn't receive code? Check your WhatsApp or 
-            <span role="button" class="text-teal fw-bold ms-1 text-decoration-underline" (click)="isOtpSent = false; otp = ''">Change Number</span>
-          </p>
+          <!-- Live 2-Minute Countdown & Resend OTP Control -->
+          <div class="d-flex justify-content-between align-items-center mt-2 px-1">
+            @if (!isOtpExpired) {
+              <span class="small text-secondary">
+                OTP expires in <strong class="text-teal">{{ formattedTimer }}</strong>
+              </span>
+            } @else {
+              <span class="small text-danger fw-semibold">
+                OTP expired!
+              </span>
+            }
+
+            <div>
+              @if (isOtpExpired) {
+                <button 
+                  type="button" 
+                  class="btn btn-link p-0 small text-teal fw-bold text-decoration-underline me-2" 
+                  [disabled]="isLoading"
+                  (click)="onResendOtp()">
+                  {{ isLoading ? 'Resending...' : 'Resend OTP' }}
+                </button>
+              }
+              <span 
+                role="button" 
+                class="small text-secondary fw-semibold text-decoration-underline" 
+                (click)="onChangeNumber()">
+                Change Number
+              </span>
+            </div>
+          </div>
         </div>
 
         <button 
