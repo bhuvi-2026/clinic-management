@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink, ActivatedRoute, Router } from '@angular/router';
+import { LabService } from '../lab.service';
 
 @Component({
   selector: 'app-tnc',
@@ -14,10 +15,14 @@ export class TermsAndConditionsComponent implements OnInit {
   
   // ⭐ Boolean flag to toggle between Terms & Conditions and About Us
   isAboutUsTab: boolean = false;
+   labPhone: string = '';
+labInCharge: string = '';
+labTimings: string = '';
 
   constructor(
     private route: ActivatedRoute,
-    private router: Router
+    private router: Router, 
+    private labService: LabService
   ) {}
 
   ngOnInit(): void {
@@ -32,6 +37,12 @@ export class TermsAndConditionsComponent implements OnInit {
         this.isAboutUsTab = true;
       }
     });
+
+     this.labService.contactInfo$.subscribe((info) => {
+    this.labPhone = info.phone || '';
+    this.labInCharge = info.inCharge || '';
+    this.labTimings = info.timings || '';
+     });
 
     // Scroll smoothly to top on navigation
     window.scrollTo({ top: 0, behavior: 'smooth' });

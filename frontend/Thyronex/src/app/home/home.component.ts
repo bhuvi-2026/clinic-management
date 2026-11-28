@@ -20,7 +20,8 @@ export class HomeComponent implements OnInit {
   @Input() userEmail = '';
   @Input() loggedInUserMobile = '';
   labPhone: string = '';
-  labTimings: string = '6:00 AM – 8:00 PM';
+  labTimings: string = '';
+  labInCharge: string = '';
 
   showLoginOverlay = false;
   showPhoneModal = false;
@@ -52,6 +53,7 @@ export class HomeComponent implements OnInit {
       next: (data) => {
         if (data) {
           this.labPhone = data.phone || this.labPhone;
+          this.labInCharge = data.inCharge || '';
           this.labTimings = data.timings || this.labTimings;
         }
       },
@@ -115,7 +117,7 @@ export class HomeComponent implements OnInit {
 
     if (isMobilePhone) {
       // Direct call on smartphones only
-      const targetPhone = this.sanitizedPhone || '+918310351368';
+      const targetPhone = this.sanitizedPhone;
       window.location.href = `tel:${targetPhone}`;
     } else {
       // Shows the clean in-app modal on Laptops, Desktops, and Tablets

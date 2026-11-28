@@ -1,7 +1,13 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
-import { Observable, of, tap } from 'rxjs';
+import { BehaviorSubject, Observable, of, tap } from 'rxjs';
 import { environment } from '../environments/environment.prod';
+
+export interface LabContactInfo {
+  phone: string;
+  inCharge: string;
+  timings: string;
+}
 
 export interface LabPackage {
   id: number;
@@ -31,6 +37,12 @@ export interface HomeBasicPkg {
 })
 export class LabService {
   private apiUrl = `${environment.apiUrl}/lab-packages`;
+  private contactInfoSubject = new BehaviorSubject<LabContactInfo>({
+    phone: '',
+    inCharge: '',
+    timings: ''
+  });
+  contactInfo$ = this.contactInfoSubject.asObservable();
   // private apiUrl = 'http://localhost:8080/api/lab-packages';
   private homeBasicApiUrl = `${environment.apiUrl}/home-basic-pkgs`;
   // private homeBasicApiUrl = 'http://localhost:8080/api/home-basic-pkgs';
@@ -71,8 +83,12 @@ export class LabService {
   }
 
   getLabBookingHistory(mobile: string): Observable<any[]> {
-    return this.http.get<any[]>(`${this.apiUrl}/history?mobile=${mobile}`);
-  }
+  const headers = new HttpHeaders({ 'X-Verified-Mobile': mobile });
+  return this.http.get<any[]>(`${this.apiUrl}/history`, {
+    params: new HttpParams().set('mobile', mobile),
+    headers
+  });
+}
 
   saveLabBooking(bookingData: any): Observable<any> {
     return this.http.post(`${this.apiUrl}/confirm-booking`, bookingData);

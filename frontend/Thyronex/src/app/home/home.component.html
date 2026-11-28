@@ -103,9 +103,9 @@
         <p class="text-muted small mb-3">Click below to open your dialer and call our laboratory helpdesk</p>
 
         <!-- Clickable Phone Call Anchor (Opens phone app) -->
-        <a [href]="'tel:' + (sanitizedPhone || '+918310351368')" class="contact-detail-link d-block p-3 rounded-3 mb-3 border text-decoration-none">
+        <a [href]="'tel:' + (sanitizedPhone)" class="contact-detail-link d-block p-3 rounded-3 mb-3 border text-decoration-none">
           <div class="text-muted small fw-semibold text-uppercase mb-1">Click to Call Directly</div>
-          <div class="fs-4 fw-bold text-teal mb-2">{{ labPhone || '+91 8310351368' }}</div>
+          <div class="fs-4 fw-bold text-teal mb-2">{{ labPhone }}</div>
           <span class="badge bg-teal-subtle text-teal px-3 py-1-5 rounded-pill fw-bold">
             📞 Open Phone Dialer
           </span>

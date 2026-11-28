@@ -2,6 +2,7 @@ package com.healthapp.doctor_booking.controller;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.healthapp.doctor_booking.dto.LabBookingSummaryDTO;
 import com.healthapp.doctor_booking.dto.LabPackageDTO;
 import com.healthapp.doctor_booking.model.LabBooking;
 import com.healthapp.doctor_booking.model.LabBookingRequest;
@@ -94,20 +95,45 @@ public class LabPackageController {
     }
 
     @GetMapping(value = { "/history", "/bookings/history" })
-    public ResponseEntity getBookingHistory(@RequestParam("mobile") String mobile) {
+    public ResponseEntity<?> getBookingHistory(
+            @RequestParam("mobile") String mobile,
+            @RequestHeader(value = "X-Verified-Mobile", required = false) String verifiedMobile) {
         if (mobile == null || mobile.trim().isEmpty()) {
             return ResponseEntity.badRequest().body(Map.of("error", "Mobile parameter is required"));
         }
-        return ResponseEntity.ok(labService.getBookingsByMobile(mobile));
-    }
+        String cleanMobile = normalizePhone(mobile);
+        String cleanVerified = normalizePhone(verifiedMobile);
+        if (cleanVerified.isEmpty() || !cleanVerified.equals(cleanMobile)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("error", "OTP verification required for this mobile number"));
+        }
 
+        List<LabBookingSummaryDTO> history = labService.getBookingsByMobile(cleanMobile)
+                .stream()
+                .map(LabBookingSummaryDTO::fromEntity)
+                .toList();
+        return ResponseEntity.ok(history);
+    }
     @GetMapping("/admin/all-bookings")
-    public ResponseEntity getAllBookingsForAdmin(
+    public ResponseEntity<?> getAllBookingsForAdmin(
             @RequestHeader(value = "X-Admin-Key", required = false) String key) {
         if (key == null || !key.equals(adminSecretKey)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Unauthorized access"));
         }
-        return ResponseEntity.ok(labService.getAllBookings());
+
+        List<LabBookingSummaryDTO> bookings = labService.getAllBookings()
+                .stream()
+                .map(LabBookingSummaryDTO::fromEntity)
+                .toList();
+        return ResponseEntity.ok(bookings);
+    }
+    private String normalizePhone(String raw) {
+        if (raw == null) return "";
+        String digits = raw.replaceAll("[^0-9]", "");
+        if (digits.startsWith("91") && digits.length() == 12) {
+            return digits.substring(2);
+        }
+        return digits;
     }
 
     @PostMapping("/bookings/{id}/submit-report")
