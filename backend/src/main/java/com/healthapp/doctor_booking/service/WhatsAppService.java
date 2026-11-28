@@ -6,7 +6,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.ExchangeStrategies;
 import org.springframework.web.reactive.function.client.WebClient;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @Service
@@ -18,7 +20,6 @@ public class WhatsAppService {
     private String defaultOwnerPhone;
 
     public WhatsAppService(@Value("${whatsapp.api.url:http://localhost:3000}") String whatsappApiUrl) {
-        // Configure 50MB in-memory buffer for sending large PDF payloads
         ExchangeStrategies strategies = ExchangeStrategies.builder()
                 .codecs(codecs -> codecs.defaultCodecs().maxInMemorySize(50 * 1024 * 1024))
                 .build();
@@ -29,30 +30,22 @@ public class WhatsAppService {
                 .build();
     }
 
-    public void sendOtpWhatsApp(String patientPhone, String otp) {
-        try {
-            Map<String, Object> payload = new HashMap<>();
-            payload.put("patientPhone", patientPhone);
-            payload.put("otp", otp);
-
-            this.webClient.post()
-                    .uri("/api/whatsapp/send-otp")
-                    .bodyValue(payload)
-                    .retrieve()
-                    .toBodilessEntity()
-                    .subscribe(
-                        res -> System.out.println("[WHATSAPP SUCCESS] OTP dispatched to: " + patientPhone),
-                        err -> System.err.println("[WHATSAPP ERROR] Failed to dispatch OTP: " + err.getMessage())
-                    );
-        } catch (Exception e) {
-            System.err.println("Failed to invoke WhatsApp service for OTP: " + e.getMessage());
-        }
-    }
-
     public void sendBookingWhatsApp(String ownerEmail, LabBooking booking) {
         try {
+            List<String> patientList = new ArrayList<>();
+            if (booking.getPatientName() != null && !booking.getPatientName().isBlank()) {
+                for (String name : booking.getPatientName().split("[,\\n]+")) {
+                    String trimmed = name.trim();
+                    if (!trimmed.isEmpty() && patientList.size() < 6) {
+                        patientList.add(trimmed);
+                    }
+                }
+            }
+
             Map<String, Object> payload = new HashMap<>();
             payload.put("bookingId", booking.getId());
+            payload.put("patientName", booking.getPatientName() != null ? booking.getPatientName() : "");
+            payload.put("patientList", patientList);
             payload.put("patientPhone", booking.getPatientPhone());
             payload.put("patientEmail", booking.getEmail() != null ? booking.getEmail() : "");
             payload.put("ownerEmail", ownerEmail != null ? ownerEmail : "");
@@ -84,7 +77,7 @@ public class WhatsAppService {
             payload.put("packageName", booking.getPackageName());
             payload.put("schedule", booking.getSchedule());
             payload.put("pdfBase64", pdfBase64 != null ? pdfBase64 : "");
-            payload.put("fileName", fileName != null ? fileName : ("Thyronex_" + booking.getId() + ".pdf"));
+            payload.put("fileName", fileName != null ? fileName : ("Thyronex_Report_Booking_" + booking.getId() + ".pdf"));
 
             this.webClient.post()
                     .uri("/api/whatsapp/send-completion")

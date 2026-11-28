@@ -122,7 +122,7 @@ Thank you for choosing Thyronex Care!`;
 // 1. Confirm Booking
 // -------------------------------------------------------------
 app.post('/api/whatsapp/send-booking', async (req, res) => {
-    const { bookingId, patientPhone, packageName, schedule, address, patientCount, ownerPhone, ownerEmail } = req.body;
+    const { bookingId, patientName, patientNames, patients, patientPhone, packageName, schedule, address, patientCount, ownerPhone, ownerEmail } = req.body;
     if (!patientPhone) {
         return res.status(400).json({ success: false, error: 'Patient phone is required' });
     }
@@ -130,13 +130,31 @@ app.post('/api/whatsapp/send-booking', async (req, res) => {
     const patientJid = formatPhone(patientPhone);
     const ownerJid = formatPhone(ownerPhone || OWNER_PHONE_ENV);
 
+    const patientList = [];
+    const sourcePatients = patientNames || patients || patientName;
+    if (Array.isArray(sourcePatients)) {
+        for (const p of sourcePatients.slice(0, 6)) {
+            const name = typeof p === 'string' ? p.trim() : (p?.name || p?.patientName || '').trim();
+            if (name) patientList.push(name);
+        }
+    } else if (typeof sourcePatients === 'string' && sourcePatients.trim()) {
+        for (const name of sourcePatients.split(/[\n,]+/).map(s => s.trim()).filter(Boolean).slice(0, 6)) {
+            patientList.push(name);
+        }
+    }
+
+    const formattedPatients = patientList.length > 1
+        ? '\n' + patientList.map((name, idx) => `   ${idx + 1}. ${name}`).join('\n')
+        : (patientList[0] || 'Valued Patient');
+
     const messageText =
 `🏥 *Thyronex Health Care* - Booking Confirmed!
 -----------------------------------
 🧪 *Booking ID:* #${bookingId}
+👤 *Patient(s):* ${formattedPatients}
 🧪 *Package:* ${packageName || 'Diagnostic Health Checkup'}
 📅 *Schedule:* ${schedule || 'Scheduled'}
-👥 *Patients:* ${patientCount || 1}
+👥 *Patients:* ${patientCount || patientList.length || 1}
 📍 *Address:* ${address || 'Home Visit'}
 📞 *Contact:* ${patientPhone}
 -----------------------------------
