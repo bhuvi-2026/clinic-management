@@ -8,6 +8,7 @@ import com.healthapp.doctor_booking.model.LabBooking;
 import com.healthapp.doctor_booking.model.LabBookingRequest;
 import com.healthapp.doctor_booking.service.EmailService;
 import com.healthapp.doctor_booking.service.LabService;
+import com.healthapp.doctor_booking.service.ResponseEncryptionService;
 import com.healthapp.doctor_booking.service.WhatsAppService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -34,6 +35,12 @@ public class LabPackageController {
 
     @Autowired
     private WhatsAppService whatsAppService;
+
+    @Autowired
+    private ResponseEncryptionService encryptionService;
+
+    @Autowired
+    private ObjectMapper objectMapper;
 
     @Value("${admin.secret.key}")
     private String adminSecretKey;
@@ -112,8 +119,17 @@ public class LabPackageController {
                 .stream()
                 .map(LabBookingSummaryDTO::fromEntity)
                 .toList();
-        return ResponseEntity.ok(history);
+
+        try {
+            return ResponseEntity.ok(
+                    encryptionService.isEnabled() ? encryptionService.encryptPayload(history) : history
+            );
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", "Failed to encrypt history response"));
+        }
     }
+
     @GetMapping("/admin/all-bookings")
     public ResponseEntity<?> getAllBookingsForAdmin(
             @RequestHeader(value = "X-Admin-Key", required = false) String key) {
@@ -125,8 +141,17 @@ public class LabPackageController {
                 .stream()
                 .map(LabBookingSummaryDTO::fromEntity)
                 .toList();
-        return ResponseEntity.ok(bookings);
+
+        try {
+            return ResponseEntity.ok(
+                    encryptionService.isEnabled() ? encryptionService.encryptPayload(bookings) : bookings
+            );
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", "Failed to encrypt bookings response"));
+        }
     }
+
     private String normalizePhone(String raw) {
         if (raw == null) return "";
         String digits = raw.replaceAll("[^0-9]", "");
