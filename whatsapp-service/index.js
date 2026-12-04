@@ -9,7 +9,14 @@ const app = express();
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
-const OWNER_PHONE_ENV = process.env.LAB_OWNER_WHATSAPP_NUMBER || '917026449346';
+let sendQueue = Promise.resolve();
+function enqueueSend(taskFn) {
+    const next = sendQueue.then(taskFn, taskFn);
+    sendQueue = next.catch(() => {});
+    return next;
+}
+
+const OWNER_PHONE_ENV = process.env.LAB_OWNER_WHATSAPP_NUMBER;
 
 const client = new Client({
     authStrategy: new LocalAuth({
@@ -109,7 +116,7 @@ Thank you for choosing Thyronex Care!`;
     console.log(`[OTP REQUEST] phone=${patientPhone} jid=${patientJid} otp=${otp}`);
 
     try {
-        await client.sendMessage(patientJid, otpMessage);
+        await enqueueSend(() => client.sendMessage(patientJid, otpMessage));
         console.log(`[OTP SENT] jid=${patientJid}`);
         return res.status(200).json({ success: true, message: 'OTP sent' });
     } catch (err) {
@@ -161,9 +168,9 @@ app.post('/api/whatsapp/send-booking', async (req, res) => {
 Thank you for choosing Thyronex Care!`;
 
     try {
-        await client.sendMessage(patientJid, messageText);
+        await enqueueSend(() => client.sendMessage(patientJid, messageText));
         const ownerText = `🚨 *NEW LAB TEST BOOKED*\n\n${messageText}\n📧 *Owner Email:* ${ownerEmail || 'N/A'}`;
-        await client.sendMessage(ownerJid, ownerText);
+        await enqueueSend(() => client.sendMessage(ownerJid, ownerText));
         return res.status(200).json({ success: true, message: 'Booking sent' });
     } catch (err) {
         console.error("is it working 2", err);
@@ -236,12 +243,12 @@ Thank you for choosing Thyronex Care!`;
                     ? { caption: captionText, sendMediaAsDocument: true }
                     : { caption: `Report ${i + 1} (${fileName})`, sendMediaAsDocument: true };
 
-                await client.sendMessage(patientJid, media, sendOptions);
+                await enqueueSend(() => client.sendMessage(patientJid, media, sendOptions));
                 console.log(`[SUCCESS] PDF ${i + 1}/${pdfList.length} (${fileName}) sent to: ${patientJid}`);
             }
         } else {
             // Text-only fallback if no PDF was provided
-            await client.sendMessage(patientJid, captionText);
+            await enqueueSend(() => client.sendMessage(patientJid, captionText));
             console.log(`[LOG] Sent text notification to: ${patientJid}`);
         }
 
