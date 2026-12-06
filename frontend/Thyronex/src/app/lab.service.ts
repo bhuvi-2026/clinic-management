@@ -83,12 +83,12 @@ export class LabService {
   }
 
   getLabBookingHistory(mobile: string): Observable<any[]> {
-  const headers = new HttpHeaders({ 'X-Verified-Mobile': mobile });
-  return this.http.get<any[]>(`${this.apiUrl}/history`, {
-    params: new HttpParams().set('mobile', mobile),
-    headers
-  });
-}
+    const cleanMobile = (mobile || localStorage.getItem('userMobile') || '').trim();
+    const headers = new HttpHeaders({
+      'X-Verified-Mobile': cleanMobile
+    });
+    return this.http.get<any[]>(`${this.apiUrl}/history`, { headers });
+  }
 
   saveLabBooking(bookingData: any): Observable<any> {
     return this.http.post(`${this.apiUrl}/confirm-booking`, bookingData);

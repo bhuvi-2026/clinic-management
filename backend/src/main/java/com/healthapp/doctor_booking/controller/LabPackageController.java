@@ -103,27 +103,27 @@ public class LabPackageController {
 
     @GetMapping(value = { "/history", "/bookings/history" })
     public ResponseEntity<?> getBookingHistory(
-            @RequestParam("mobile") String mobile,
+            @RequestParam(value = "mobile", required = false) String mobile,
             @RequestHeader(value = "X-Verified-Mobile", required = false) String verifiedMobile) {
-        if (mobile == null || mobile.trim().isEmpty()) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Mobile parameter is required"));
-        }
-        String cleanMobile = normalizePhone(mobile);
         String cleanVerified = normalizePhone(verifiedMobile);
-        if (cleanVerified.isEmpty() || !cleanVerified.equals(cleanMobile)) {
+        String cleanTarget = !cleanVerified.isEmpty() ? cleanVerified : normalizePhone(mobile);
+
+        if (cleanTarget.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Verified mobile number is required"));
+        }
+        if (cleanVerified.isEmpty() || !cleanVerified.equals(cleanTarget)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("error", "OTP verification required for this mobile number"));
         }
 
-        List<LabBookingSummaryDTO> history = labService.getBookingsByMobile(cleanMobile)
+        List<LabBookingSummaryDTO> history = labService.getBookingsByMobile(cleanTarget)
                 .stream()
                 .map(LabBookingSummaryDTO::fromEntity)
                 .toList();
 
         try {
             return ResponseEntity.ok(
-                    encryptionService.isEnabled() ? encryptionService.encryptPayload(history) : history
-            );
+                    encryptionService.isEnabled() ? encryptionService.encryptPayload(history) : history);
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(Map.of("error", "Failed to encrypt history response"));
