@@ -17,16 +17,10 @@ export class PrivacyPolicyComponent implements OnInit {
   // ⭐ Boolean flag to toggle between Privacy Policy & Contact Us
   isContactUsTab: boolean = false;
   labPhone: string = '';
-labInCharge: string = '';
-labTimings: string = '';
+  labEmail: string = '';
+  labInCharge: string = '';
+  labTimings: string = '';
 
-  // Contact enquiry form model
-  contactForm = {
-    name: '',
-    email: '',
-    mobile: '',
-    message: ''
-  };
 
 
   constructor(private route: ActivatedRoute, private labService: LabService) {}
@@ -46,6 +40,7 @@ labTimings: string = '';
 
     this.labService.contactInfo$.subscribe((info) => {
     this.labPhone = info.phone || '';
+    this.labEmail = info.email || '';
     this.labInCharge = info.inCharge || '';
     this.labTimings = info.timings || '';
   });

@@ -16,6 +16,7 @@ export class TermsAndConditionsComponent implements OnInit {
   // ⭐ Boolean flag to toggle between Terms & Conditions and About Us
   isAboutUsTab: boolean = false;
    labPhone: string = '';
+labEmail: string = '';
 labInCharge: string = '';
 labTimings: string = '';
 
@@ -40,6 +41,7 @@ labTimings: string = '';
 
      this.labService.contactInfo$.subscribe((info) => {
     this.labPhone = info.phone || '';
+    this.labEmail = info.email || '';
     this.labInCharge = info.inCharge || '';
     this.labTimings = info.timings || '';
      });

@@ -258,6 +258,7 @@ public class LabPackageController {
     public ResponseEntity getContactInfo() {
         Map info = new HashMap();
         info.put("phone", contactPhone);
+        info.put("email", defaultOwnerEmail);
         info.put("inCharge", contactName);
         info.put("timings", contactTimings);
         return ResponseEntity.ok(info);
