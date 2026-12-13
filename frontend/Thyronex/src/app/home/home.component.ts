@@ -134,7 +134,7 @@ export class HomeComponent implements OnInit {
 
     const rawNumber = this.labPhone.replace(/\D/g, '');
     const cleanPhone = rawNumber.startsWith('91') ? rawNumber : `91${rawNumber}`;
-    const message = encodeURIComponent('Hi Thyronex Care Support, I would like to book a lab test. Please assist.');
+    const message = encodeURIComponent('Hi Thyronex Health Care Support, I would like to book a lab test. Please assist.');
     const whatsappUrl = `https://api.whatsapp.com/send/?phone=${cleanPhone}&text=${message}&app_absent=0`;
     window.open(whatsappUrl, '_blank');
   }
@@ -144,7 +144,7 @@ export class HomeComponent implements OnInit {
 
     const rawNumber = this.labPhone.replace(/\D/g, '');
     const cleanPhone = rawNumber.startsWith('91') ? rawNumber : `91${rawNumber}`;
-    const message = encodeURIComponent('Hi Thyronex Care Support, I would like to upload the prescription for lab test. Please assist.');
+    const message = encodeURIComponent('Hi Thyronex Health Care Support, I would like to upload the prescription for lab test. Please assist.');
     const whatsappUrl = `https://api.whatsapp.com/send/?phone=${cleanPhone}&text=${message}&app_absent=0`;
     window.open(whatsappUrl, '_blank');
   }

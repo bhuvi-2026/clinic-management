@@ -76,7 +76,7 @@ export class TrustAccreditationsComponent {
     }
   ];
 
-  // Exact 3 Accreditations for "Why trust Thyronex Care?"
+  // Exact 3 Accreditations for "Why trust Thyronex Health Care?"
   accreditationCards: AccreditationCard[] = [
     {
       iconType: 'nabl',

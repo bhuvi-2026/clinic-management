@@ -159,7 +159,7 @@ export class ReportPdfService {
     doc.rect(0, 285, 210, 12, 'F');
     doc.setFontSize(7.5);
     doc.setTextColor(100, 116, 139);
-    doc.text('This is a computer-verified diagnostic laboratory report generated securely by Thyronex Care.', 14, 292);
+    doc.text('This is a computer-verified diagnostic laboratory report generated securely by Thyronex Health Care.', 14, 292);
     doc.text('Page 1 of 1', 180, 292);
 
     return doc;

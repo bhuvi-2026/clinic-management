@@ -41,7 +41,7 @@ labTimings: string = '';
 
      this.labService.contactInfo$.subscribe((info) => {
     this.labPhone = info.phone || '';
-    this.labEmail = info.email || '';
+    this.labEmail = info.businessEmail || '';
     this.labInCharge = info.inCharge || '';
     this.labTimings = info.timings || '';
      });

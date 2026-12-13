@@ -16,8 +16,17 @@ public class WhatsAppService {
 
     private final WebClient webClient;
 
-    @Value("${lab.owner.whatsapp:}")
+    @Value("${lab.owner.whatsapp}")
     private String defaultOwnerPhone;
+
+    @Value("${lab.contact.phone}")
+    private String contactPhone;
+
+    @Value("${business.email}")
+    private String businessEmail;
+
+    @Value("${website.url}")
+    private String websiteUrl;
 
     public WhatsAppService(@Value("${whatsapp.api.url:http://localhost:3000}") String whatsappApiUrl) {
         ExchangeStrategies strategies = ExchangeStrategies.builder()
@@ -74,6 +83,9 @@ public class WhatsAppService {
             payload.put("address", booking.getAddress());
             payload.put("patientCount", booking.getPatientCount());
             payload.put("ownerPhone", defaultOwnerPhone);
+            payload.put("contactPhone", contactPhone);
+            payload.put("businessEmail", businessEmail);
+            payload.put("websiteUrl", websiteUrl);
 
             this.webClient.post()
                     .uri("/api/whatsapp/send-booking")
@@ -93,10 +105,14 @@ public class WhatsAppService {
         try {
             Map<String, Object> payload = new HashMap<>();
             payload.put("bookingId", booking.getId());
+            payload.put("patientName", booking.getPatientName() != null ? booking.getPatientName() : "");
             payload.put("patientPhone", booking.getPatientPhone());
             payload.put("packageName", booking.getPackageName());
             payload.put("schedule", booking.getSchedule());
             payload.put("pdfs", pdfs != null ? pdfs : List.of());
+            payload.put("contactPhone", contactPhone);
+            payload.put("businessEmail", businessEmail);
+            payload.put("websiteUrl", websiteUrl);
 
             this.webClient.post()
                     .uri("/api/whatsapp/send-completion")
@@ -116,11 +132,15 @@ public class WhatsAppService {
         try {
             Map<String, Object> payload = new HashMap<>();
             payload.put("bookingId", booking.getId());
+            payload.put("patientName", booking.getPatientName() != null ? booking.getPatientName() : "");
             payload.put("patientPhone", booking.getPatientPhone());
             payload.put("packageName", booking.getPackageName());
             payload.put("schedule", booking.getSchedule());
             payload.put("pdfBase64", pdfBase64 != null ? pdfBase64 : "");
-            payload.put("fileName", fileName != null ? fileName : ("Thyronex_Report_Booking_" + booking.getId() + ".pdf"));
+            payload.put("fileName", fileName != null ? fileName : ("Report_" + booking.getId() + ".pdf"));
+            payload.put("contactPhone", contactPhone);
+            payload.put("businessEmail", businessEmail);
+            payload.put("websiteUrl", websiteUrl);
 
             this.webClient.post()
                     .uri("/api/whatsapp/send-completion")

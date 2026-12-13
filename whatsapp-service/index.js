@@ -12,7 +12,7 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
 let sendQueue = Promise.resolve();
 function enqueueSend(taskFn) {
     const next = sendQueue.then(taskFn, taskFn);
-    sendQueue = next.catch(() => {});
+    sendQueue = next.catch(() => { });
     return next;
 }
 
@@ -71,6 +71,10 @@ function formatPhone(phone) {
     return `${cleaned}@c.us`;
 }
 
+function cleanDomain(url) {
+    return (url || '').replace(/^https?:\/\//, '').replace(/\/$/, '');
+}
+
 function normalizePdfList(body, bookingId) {
     const list = [];
 
@@ -79,7 +83,7 @@ function normalizePdfList(body, bookingId) {
             if (item && item.pdfBase64 && String(item.pdfBase64).trim().length > 50) {
                 list.push({
                     pdfBase64: item.pdfBase64,
-                    fileName: item.fileName || `Thyronex_Report_Booking_${bookingId}_${idx + 1}.pdf`
+                    fileName: item.fileName || `Report_${bookingId}_${idx + 1}.pdf`
                 });
             }
         });
@@ -88,7 +92,7 @@ function normalizePdfList(body, bookingId) {
     if (list.length === 0 && body.pdfBase64 && String(body.pdfBase64).trim().length > 50) {
         list.push({
             pdfBase64: body.pdfBase64,
-            fileName: body.fileName || `Thyronex_Report_Booking_${bookingId}.pdf`
+            fileName: body.fileName || `Report_${bookingId}.pdf`
         });
     }
 
@@ -96,7 +100,7 @@ function normalizePdfList(body, bookingId) {
 }
 
 // -------------------------------------------------------------
-// OTP Verification
+// 1. OTP Verification
 // -------------------------------------------------------------
 app.post('/api/whatsapp/send-otp', async (req, res) => {
     const { patientPhone, otp } = req.body;
@@ -106,14 +110,10 @@ app.post('/api/whatsapp/send-otp', async (req, res) => {
 
     const patientJid = formatPhone(patientPhone);
     const otpMessage =
-`🏥 *Thyronex Care Diagnostics*
------------------------------------
-Your verification code is: *${otp}*
+`*Thyronex Health Care:* Your login OTP is *${otp}*.
+Valid for 2 minutes. Please do not share this code with anyone.`;
 
-Valid for 5 minutes. Please do not share this code with anyone.
------------------------------------
-Thank you for choosing Thyronex Care!`;
-    console.log(`[OTP REQUEST] phone=${patientPhone} jid=${patientJid} otp=${otp}`);
+    console.log(`[OTP REQUEST] phone=${patientPhone} jid=${patientJid}`);
 
     try {
         await enqueueSend(() => client.sendMessage(patientJid, otpMessage));
@@ -126,84 +126,153 @@ Thank you for choosing Thyronex Care!`;
 });
 
 // -------------------------------------------------------------
-// 1. Confirm Booking
+// 2. Confirm Booking (Patient + Lab Owner)
 // -------------------------------------------------------------
 app.post('/api/whatsapp/send-booking', async (req, res) => {
-    const { bookingId, patientName, patientNames, patients, patientPhone, packageName, schedule, address, patientCount, ownerPhone, ownerEmail } = req.body;
+    const {
+        bookingId,
+        patientName,
+        patientNames,
+        patientList: reqPatientList,
+        patients,
+        patientPhone,
+        patientEmail,
+        packageName,
+        schedule,
+        address,
+        patientCount,
+        ownerPhone,
+        contactPhone,
+        websiteUrl
+    } = req.body;
+
     if (!patientPhone) {
         return res.status(400).json({ success: false, error: 'Patient phone is required' });
     }
 
     const patientJid = formatPhone(patientPhone);
-    const ownerJid = formatPhone(ownerPhone || OWNER_PHONE_ENV);
+    const resolvedOwnerPhone = ownerPhone || OWNER_PHONE_ENV;
+    const ownerJid = formatPhone(resolvedOwnerPhone);
 
-    const patientList = [];
-    const sourcePatients = patientNames || patients || patientName;
+    const parsedPatients = [];
+    const sourcePatients = reqPatientList || patientNames || patients || patientName;
     if (Array.isArray(sourcePatients)) {
         for (const p of sourcePatients.slice(0, 6)) {
             const name = typeof p === 'string' ? p.trim() : (p?.name || p?.patientName || '').trim();
-            if (name) patientList.push(name);
+            if (name) parsedPatients.push(name);
         }
     } else if (typeof sourcePatients === 'string' && sourcePatients.trim()) {
         for (const name of sourcePatients.split(/[\n,]+/).map(s => s.trim()).filter(Boolean).slice(0, 6)) {
-            patientList.push(name);
+            parsedPatients.push(name);
         }
     }
 
-    const formattedPatients = patientList.length > 1
-        ? '\n' + patientList.map((name, idx) => `   ${idx + 1}. ${name}`).join('\n')
-        : (patientList[0] || 'Valued Patient');
+    const formattedPatients = parsedPatients.length > 1
+        ? '\n' + parsedPatients.map((name, idx) => `   ${idx + 1}. ${name}`).join('\n')
+        : (parsedPatients[0] || 'Valued Customer');
+
+    const domain = cleanDomain(websiteUrl);
+    const contactLine = contactPhone
+        ? `For assistance, visit ${domain} or call ${contactPhone}`
+        : `For assistance, visit ${domain}`;
 
     const messageText =
-`🏥 *Thyronex Health Care* - Booking Confirmed!
------------------------------------
-🧪 *Booking ID:* #${bookingId}
-👤 *Patient(s):* ${formattedPatients}
-🧪 *Package:* ${packageName || 'Diagnostic Health Checkup'}
-📅 *Schedule:* ${schedule || 'Scheduled'}
-👥 *Patients:* ${patientCount || patientList.length || 1}
-📍 *Address:* ${address || 'Home Visit'}
-📞 *Contact:* ${patientPhone}
------------------------------------
-Thank you for choosing Thyronex Care!`;
+`*Thyronex Health Care*
+_Where Accuracy Meets Care_
+----------------------------
+*Booking Confirmed*
+
+Hello${parsedPatients[0] ? ` ${parsedPatients[0]}` : ''},
+Thank you for choosing Thyronex Health Care. Your free doorstep sample collection booking has been confirmed.
+
+*Booking ID:* ${bookingId}
+*Package:* ${packageName || 'Diagnostic Health Package'}
+*Scheduled Slot:* ${schedule || 'Scheduled'}
+Our qualified team will visit your address during the scheduled time slot.
+----------------------------
+${contactLine}`;
+
+    const ownerText =
+`*Thyronex Health Care - New Booking Alert*
+----------------------------
+*Booking ID:* ${bookingId}
+*Patient(s):* ${formattedPatients}
+*Package:* ${packageName || 'Diagnostic Health Package'}
+*Scheduled Slot:* ${schedule || 'Scheduled'}
+*Patients Count:* ${patientCount || 1}
+*Collection Address:* ${address || 'N/A'}
+*Patient Phone:* ${patientPhone}
+*Patient Email:* ${patientEmail || 'N/A'}
+----------------------------
+Please assign a phlebotomist for doorstep collection.`;
 
     try {
         await enqueueSend(() => client.sendMessage(patientJid, messageText));
-        const ownerText = `🚨 *NEW LAB TEST BOOKED*\n\n${messageText}\n📧 *Owner Email:* ${ownerEmail || 'N/A'}`;
-        await enqueueSend(() => client.sendMessage(ownerJid, ownerText));
+        console.log(`[BOOKING SENT] patient=${patientJid} bookingId=${bookingId}`);
+
+        if (resolvedOwnerPhone) {
+            await enqueueSend(() => client.sendMessage(ownerJid, ownerText));
+            console.log(`[BOOKING ALERT SENT] owner=${ownerJid} bookingId=${bookingId}`);
+        }
+
         return res.status(200).json({ success: true, message: 'Booking sent' });
     } catch (err) {
-        console.error("is it working 2", err);
+        console.error(`[BOOKING ERROR] bookingId=${bookingId}`, err);
         return res.status(500).json({ success: false, error: err.message });
     }
 });
 
 // -------------------------------------------------------------
-// 2. Complete Test Endpoint (Attaches 1 or more PDF files directly)
+// 3. Complete Test Endpoint (Attaches 1 or more PDF files directly)
 // -------------------------------------------------------------
 app.post('/api/whatsapp/send-completion', async (req, res) => {
-    const { bookingId, patientPhone, packageName, schedule } = req.body;
+    const {
+        bookingId,
+        patientName,
+        patientPhone,
+        packageName,
+        schedule,
+        contactPhone,
+        businessEmail,
+        websiteUrl
+    } = req.body;
+
     const pdfList = normalizePdfList(req.body, bookingId);
 
-    console.log(`[LOG] Received WhatsApp completion request for Booking ID: #${bookingId} (PDF count: ${pdfList.length})`);
+    console.log(`[LOG] Received WhatsApp completion request for Booking ID ${bookingId} (PDF count: ${pdfList.length})`);
 
     if (!patientPhone) {
         return res.status(400).json({ success: false, error: 'Patient phone is required' });
     }
 
     const patientJid = formatPhone(patientPhone);
+    const domain = cleanDomain(websiteUrl);
+
+    const supportFooter = [
+        domain ? `Visit: ${domain}` : null,
+        contactPhone ? `Call: ${contactPhone}` : null,
+        businessEmail ? `Email: ${businessEmail}` : null
+    ].filter(Boolean).join('\n');
 
     const captionText =
-`🏥 *Thyronex Health Care* - Test Report Ready!
------------------------------------
-🧪 *Booking ID:* #${bookingId}
-🧪 *Package:* ${packageName || 'Diagnostic Health Package'}
-📅 *Completed Schedule:* ${schedule || 'Recent'}
------------------------------------
-Dear Customer, your diagnostic test report has been verified by our clinical pathologists.
-Please find your official softcopy report document${pdfList.length > 1 ? 's' : ''} attached above.
+`*Thyronex Health Care*
+_Where Accuracy Meets Care_
+----------------------------
+*Diagnostic Report Ready*
 
-Thank you for choosing Thyronex Care!`;
+Hello${patientName ? ` ${patientName}` : ''},
+Thank you for choosing Thyronex Health Care. Your diagnostic test report${pdfList.length > 1 ? 's are' : ' is'} ready and attached above.
+
+*Booking ID:* ${bookingId}
+*Package:* ${packageName || 'Diagnostic Health Package'}
+*Schedule:* ${schedule || 'Recent'}
+
+You can also view and download your report${pdfList.length > 1 ? 's' : ''} anytime under *My Bookings* on ${domain}.
+
+Take Care,
+*Team Thyronex Health Care*
+----------------------------
+${supportFooter}`;
 
     const tempFiles = [];
     try {
@@ -231,7 +300,7 @@ Thank you for choosing Thyronex Care!`;
                             };
                             window.WWebJS.__memoizeFixed = true;
                         }
-                    }).catch(() => {});
+                    }).catch(() => { });
                 }
 
                 // 3. Load media from the disk file
@@ -241,7 +310,7 @@ Thank you for choosing Thyronex Care!`;
                 // 4. Attach main caption on the first PDF; keep subsequent PDFs clean/brief
                 const sendOptions = i === 0
                     ? { caption: captionText, sendMediaAsDocument: true }
-                    : { caption: `Report ${i + 1} (${fileName})`, sendMediaAsDocument: true };
+                    : { caption: `Thyronex Health Care - Report ${i + 1} of ${pdfList.length} (Booking ID ${bookingId})`, sendMediaAsDocument: true };
 
                 await enqueueSend(() => client.sendMessage(patientJid, media, sendOptions));
                 console.log(`[SUCCESS] PDF ${i + 1}/${pdfList.length} (${fileName}) sent to: ${patientJid}`);
@@ -258,7 +327,7 @@ Thank you for choosing Thyronex Care!`;
             message: 'WhatsApp report notification dispatched successfully'
         });
     } catch (err) {
-        console.error(`[ERROR] Failed to send WhatsApp PDF document:`, err);
+        console.error('[ERROR] Failed to send WhatsApp PDF document:', err);
         return res.status(500).json({ success: false, error: err.message });
     } finally {
         for (const tempFilePath of tempFiles) {

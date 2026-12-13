@@ -48,6 +48,9 @@ public class LabPackageController {
     @Value("${lab.owner.email}")
     private String defaultOwnerEmail;
 
+    @Value("${business.email}")
+    private String businessEmail;
+
     @Value("${lab.contact.phone:}")
     private String contactPhone;
 
@@ -259,6 +262,7 @@ public class LabPackageController {
         Map info = new HashMap();
         info.put("phone", contactPhone);
         info.put("email", defaultOwnerEmail);
+        info.put("businessEmail", businessEmail);
         info.put("inCharge", contactName);
         info.put("timings", contactTimings);
         return ResponseEntity.ok(info);

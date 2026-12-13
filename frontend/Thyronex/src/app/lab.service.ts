@@ -5,7 +5,7 @@ import { environment } from '../environments/environment.prod';
 
 export interface LabContactInfo {
   phone: string;
-  email: string;
+  businessEmail: string;
   inCharge: string;
   timings: string;
 }
@@ -40,7 +40,7 @@ export class LabService {
   private apiUrl = `${environment.apiUrl}/lab-packages`;
   private contactInfoSubject = new BehaviorSubject<LabContactInfo>({
     phone: '',
-    email: '',
+    businessEmail: '',
     inCharge: '',
     timings: ''
   });
@@ -102,7 +102,7 @@ export class LabService {
         if (info) {
           this.contactInfoSubject.next({
             phone: info.phone ?? this.contactInfoSubject.value.phone,
-            email: info.email ?? this.contactInfoSubject.value.email,
+            businessEmail: info.businessEmail ?? this.contactInfoSubject.value.businessEmail,
             inCharge: info.inCharge ?? this.contactInfoSubject.value.inCharge,
             timings: info.timings ?? this.contactInfoSubject.value.timings
           });
